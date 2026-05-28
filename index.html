@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EQUAI — Prove What You Can Do</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f0e8;
+    --gold: #e8c547;
+    --red: #e84747;
+    --green: #47e87a;
+    --grey: #2a2a2a;
+    --mid: #555;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  header {
+    padding: 2rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #1a1a1a;
+  }
+
+  .logo {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+  }
+
+  .stats {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--mid);
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  .stats span { color: var(--white); }
+
+  /* Hero */
+  .hero {
+    padding: 5rem 2.5rem 3rem;
+    max-width: 900px;
+  }
+
+  .hero-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.1s forwards;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.8rem, 7vw, 6rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.2s forwards;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--gold);
+  }
+
+  .hero-sub {
+    margin-top: 1.5rem;
+    font-size: 1.1rem;
+    color: var(--mid);
+    max-width: 500px;
+    line-height: 1.6;
+    font-weight: 400;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.3s forwards;
+  }
+
+  /* Skill Grid */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--mid);
+    padding: 3rem 2.5rem 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.4s forwards;
+  }
+
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1px;
+    padding: 0 2.5rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.5s forwards;
+  }
+
+  .skill-tile {
+    background: var(--grey);
+    padding: 1.8rem 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 2px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .skill-tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .skill-tile:hover {
+    border-color: var(--gold);
+    transform: translateY(-2px);
+  }
+
+  .skill-tile.selected {
+    border-color: var(--gold);
+    background: #1a1700;
+  }
+
+  .skill-tile.selected .skill-icon { filter: none; }
+  .skill-tile.selected .skill-name { color: var(--gold); }
+
+  .skill-icon {
+    font-size: 2rem;
+    margin-bottom: 0.8rem;
+    filter: grayscale(0.3);
+    transition: filter 0.2s;
+    display: block;
+  }
+
+  .skill-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--white);
+    display: block;
+  }
+
+  .skill-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mid);
+    margin-top: 0.3rem;
+    display: block;
+  }
+
+  /* Custom skill input */
+  .custom-skill {
+    padding: 0 2.5rem;
+    margin-top: 1px;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.6s forwards;
+  }
+
+  .custom-input-wrap {
+    background: var(--grey);
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .custom-input-wrap span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--mid);
+    white-space: nowrap;
+  }
+
+  .custom-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--white);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .custom-input::placeholder { color: #444; }
+
+  /* CTA */
+  .cta-zone {
+    padding: 3rem 2.5rem 5rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.7s forwards;
+  }
+
+  .btn-start {
+    background: var(--gold);
+    color: var(--black);
+    border: none;
+    padding: 1.2rem 3rem;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .btn-start:hover {
+    background: var(--white);
+    transform: translateY(-2px);
+  }
+
+  .btn-start:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-start .arrow { font-size: 1.2rem; transition: transform 0.2s; }
+  .btn-start:hover .arrow { transform: translateX(4px); }
+
+  .cta-note {
+    margin-top: 1rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mid);
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Mobile */
+  @media (max-width: 600px) {
+    .hero { padding: 3rem 1.5rem 2rem; }
+    .skills-grid { padding: 0 1.5rem; grid-template-columns: repeat(3, 1fr); }
+    .custom-skill { padding: 0 1.5rem; }
+    .cta-zone { padding: 2rem 1.5rem 4rem; }
+    .section-label { padding: 2rem 1.5rem 1rem; }
+    header { padding: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">EQUAI</div>
+  <div class="stats" id="stats">
+    <div><span id="stat-count">—</span> assessments completed</div>
+    <div><span id="stat-employers">847</span> employers watching</div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-tag">// THE CREDENTIAL-FREE TALENT SYSTEM</div>
+  <h1>Prove what<br>you can <em>do.</em></h1>
+  <p class="hero-sub">No CV. No diploma. No network. 60 seconds. Your score speaks for you.</p>
+</section>
+
+<div class="section-label">// WHAT CAN YOU DO?</div>
+
+<div class="skills-grid" id="skills-grid">
+  <!-- Tiles injected by JS -->
+</div>
+
+<div class="custom-skill">
+  <div class="custom-input-wrap">
+    <span>OR TYPE IT →</span>
+    <input class="custom-input" id="custom-skill" placeholder="e.g. negotiate contracts, repair electronics, manage social media..." maxlength="80">
+  </div>
+</div>
+
+<div class="cta-zone">
+  <button class="btn-start" id="btn-start" disabled onclick="startChallenge()">
+    START THE CHALLENGE <span class="arrow">→</span>
+  </button>
+  <div class="cta-note">// 60 seconds. Anonymous. Free. Forever.</div>
+</div>
+
+<script>
+const SKILLS = [
+  { icon: '💻', name: 'Code', count: '2,341 scored' },
+  { icon: '✍️', name: 'Write', count: '1,892 scored' },
+  { icon: '📊', name: 'Analyse data', count: '1,204 scored' },
+  { icon: '🎨', name: 'Design', count: '987 scored' },
+  { icon: '🤝', name: 'Sell', count: '1,543 scored' },
+  { icon: '👥', name: 'Manage people', count: '876 scored' },
+  { icon: '📱', name: 'Social media', count: '2,109 scored' },
+  { icon: '🔧', name: 'Fix things', count: '654 scored' },
+  { icon: '🍳', name: 'Cook', count: '432 scored' },
+  { icon: '🎓', name: 'Teach', count: '765 scored' },
+  { icon: '🏗️', name: 'Build', count: '543 scored' },
+  { icon: '🌍', name: 'Translate', count: '321 scored' },
+];
+
+let selectedSkill = null;
+
+// Render tiles
+const grid = document.getElementById('skills-grid');
+SKILLS.forEach(s => {
+  const tile = document.createElement('div');
+  tile.className = 'skill-tile';
+  tile.innerHTML = `
+    <span class="skill-icon">${s.icon}</span>
+    <span class="skill-name">${s.name}</span>
+    <span class="skill-count">${s.count}</span>
+  `;
+  tile.onclick = () => selectSkill(s.name, tile);
+  grid.appendChild(tile);
+});
+
+function selectSkill(name, el) {
+  document.querySelectorAll('.skill-tile').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedSkill = name;
+  document.getElementById('custom-skill').value = '';
+  document.getElementById('btn-start').disabled = false;
+}
+
+// Custom input
+document.getElementById('custom-skill').addEventListener('input', function() {
+  if (this.value.trim().length > 2) {
+    document.querySelectorAll('.skill-tile').forEach(t => t.classList.remove('selected'));
+    selectedSkill = this.value.trim();
+    document.getElementById('btn-start').disabled = false;
+  } else if (!document.querySelector('.skill-tile.selected')) {
+    selectedSkill = null;
+    document.getElementById('btn-start').disabled = true;
+  }
+});
+
+function startChallenge() {
+  if (!selectedSkill) return;
+  const sessionId = crypto.randomUUID();
+  localStorage.setItem('equai_session', sessionId);
+  localStorage.setItem('equai_skill', selectedSkill);
+  window.location.href = '/challenge';
+}
+
+// Load stats
+async function loadStats() {
+  try {
+    const r = await fetch('/api/stats');
+    const d = await r.json();
+    document.getElementById('stat-count').textContent = d.total_assessments.toLocaleString();
+    document.getElementById('stat-employers').textContent = d.employers_watching.toLocaleString();
+  } catch(e) {}
+}
+loadStats();
+</script>
+</body>
+</html>

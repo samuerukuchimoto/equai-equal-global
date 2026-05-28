@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EQUAI — Your Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f0e8;
+    --gold: #e8c547;
+    --red: #e84747;
+    --green: #47e87a;
+    --grey: #2a2a2a;
+    --mid: #555;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  header {
+    padding: 1.5rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #1a1a1a;
+  }
+
+  .logo { font-size: 1rem; font-weight: 800; letter-spacing: 0.3em; color: var(--gold); }
+
+  .skill-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--mid);
+  }
+
+  .skill-badge span { color: var(--gold); }
+
+  /* Loading state */
+  #loading {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  .loader-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: var(--mid);
+  }
+
+  .loader-bar {
+    width: 200px;
+    height: 2px;
+    background: #1a1a1a;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .loader-bar::after {
+    content: '';
+    position: absolute;
+    left: -50%;
+    top: 0;
+    width: 50%;
+    height: 100%;
+    background: var(--gold);
+    animation: slide 1s infinite;
+  }
+
+  @keyframes slide {
+    to { left: 150%; }
+  }
+
+  /* Challenge state */
+  #challenge-view {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  /* Timer bar */
+  .timer-track {
+    height: 4px;
+    background: #1a1a1a;
+    position: relative;
+  }
+
+  .timer-fill {
+    height: 100%;
+    background: var(--gold);
+    width: 100%;
+    transition: width 1s linear, background 0.5s;
+  }
+
+  .timer-fill.urgent { background: var(--red); }
+
+  /* Challenge content */
+  .challenge-body {
+    flex: 1;
+    padding: 3rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .challenge-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .challenge-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+  }
+
+  .timer-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 2rem;
+    font-weight: 500;
+    color: var(--white);
+    transition: color 0.3s;
+  }
+
+  .timer-display.urgent { color: var(--red); }
+
+  .scenario-box {
+    background: var(--grey);
+    padding: 2rem;
+    margin-bottom: 2rem;
+    border-left: 3px solid var(--gold);
+  }
+
+  .scenario-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--mid);
+    margin-bottom: 1rem;
+  }
+
+  .scenario-text {
+    font-size: 1.05rem;
+    line-height: 1.7;
+    font-weight: 400;
+  }
+
+  .instruction-text {
+    font-size: 0.9rem;
+    color: var(--mid);
+    margin-bottom: 1.5rem;
+    font-weight: 400;
+  }
+
+  .answer-area {
+    flex: 1;
+    background: #111;
+    border: 1px solid #2a2a2a;
+    color: var(--white);
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    padding: 1.5rem;
+    resize: none;
+    min-height: 180px;
+    outline: none;
+    line-height: 1.7;
+    transition: border-color 0.2s;
+  }
+
+  .answer-area:focus { border-color: var(--gold); }
+  .answer-area::placeholder { color: #333; }
+
+  .submit-zone {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+  }
+
+  .char-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mid);
+  }
+
+  .btn-submit {
+    background: var(--gold);
+    color: var(--black);
+    border: none;
+    padding: 1rem 2.5rem;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-submit:hover { background: var(--white); }
+  .btn-submit:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* Time up state */
+  #timeup {
+    display: none;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  #timeup h2 { font-size: 3rem; font-weight: 800; color: var(--gold); }
+  #timeup p { color: var(--mid); font-family: 'DM Mono', monospace; font-size: 0.8rem; }
+
+  /* Scoring overlay */
+  #scoring {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,10,0.95);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  #scoring .scoring-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse { 50% { opacity: 0.4; } }
+
+  .scoring-steps {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--mid);
+    text-align: center;
+    line-height: 2;
+  }
+
+  @media (max-width: 600px) {
+    .challenge-body { padding: 2rem 1.5rem; }
+    .timer-display { font-size: 1.5rem; }
+    header { padding: 1rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">EQUAI</div>
+  <div class="skill-badge">TESTING → <span id="skill-display">—</span></div>
+</header>
+
+<!-- Loading -->
+<div id="loading">
+  <div class="loader-text">// GENERATING YOUR CHALLENGE</div>
+  <div class="loader-bar"></div>
+</div>
+
+<!-- Challenge -->
+<div id="challenge-view" style="display:none; flex:1; flex-direction:column;">
+  <div class="timer-track">
+    <div class="timer-fill" id="timer-fill"></div>
+  </div>
+
+  <div class="challenge-body">
+    <div class="challenge-meta">
+      <div class="challenge-title" id="challenge-title">—</div>
+      <div class="timer-display" id="timer-display">0:60</div>
+    </div>
+
+    <div class="scenario-box">
+      <div class="scenario-label">// YOUR SCENARIO</div>
+      <div class="scenario-text" id="scenario-text">—</div>
+    </div>
+
+    <div class="instruction-text" id="instruction-text">—</div>
+
+    <textarea class="answer-area" id="answer" placeholder="Start typing your answer..." maxlength="2000" oninput="updateChar()"></textarea>
+
+    <div class="submit-zone">
+      <div class="char-count"><span id="char-count">0</span> / 2000</div>
+      <button class="btn-submit" id="btn-submit" onclick="submitAnswer()">SUBMIT ANSWER →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Time up -->
+<div id="timeup" style="display:none; flex:1; align-items:center; justify-content:center; flex-direction:column; gap:1rem; padding:2rem; text-align:center;">
+  <h2>TIME.</h2>
+  <p>// AUTO-SUBMITTING YOUR ANSWER</p>
+</div>
+
+<!-- Scoring overlay -->
+<div id="scoring" style="display:none; position:fixed; inset:0; background:rgba(10,10,10,0.95); z-index:100; align-items:center; justify-content:center; flex-direction:column; gap:1.5rem;">
+  <div class="scoring-text">// SCORING YOUR ANSWER</div>
+  <div class="scoring-steps">
+    Analysing quality...<br>
+    Comparing to market...<br>
+    Calculating your position...<br>
+  </div>
+</div>
+
+<script>
+let timer = 60;
+let timerInterval;
+let startTime;
+let challenge;
+const sessionId = localStorage.getItem('equai_session');
+const skill = localStorage.getItem('equai_skill');
+
+if (!sessionId || !skill) {
+  window.location.href = '/';
+}
+
+document.getElementById('skill-display').textContent = skill;
+
+// Load challenge
+async function loadChallenge() {
+  try {
+    const res = await fetch('/api/generate-challenge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ skill, session_id: sessionId })
+    });
+    challenge = await res.json();
+
+    document.getElementById('challenge-title').textContent = challenge.challenge_title;
+    document.getElementById('scenario-text').textContent = challenge.scenario;
+    document.getElementById('instruction-text').textContent = '→ ' + challenge.instruction;
+
+    // Show challenge
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('challenge-view').style.display = 'flex';
+
+    startTime = Date.now();
+    startTimer();
+  } catch(e) {
+    document.querySelector('.loader-text').textContent = '// ERROR — RELOAD PAGE';
+  }
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timer--;
+    const mins = Math.floor(timer / 60);
+    const secs = timer % 60;
+    document.getElementById('timer-display').textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+    document.getElementById('timer-fill').style.width = (timer / 60 * 100) + '%';
+
+    if (timer <= 15) {
+      document.getElementById('timer-display').classList.add('urgent');
+      document.getElementById('timer-fill').classList.add('urgent');
+    }
+
+    if (timer <= 0) {
+      clearInterval(timerInterval);
+      timeUp();
+    }
+  }, 1000);
+}
+
+function timeUp() {
+  document.getElementById('challenge-view').style.display = 'none';
+  document.getElementById('timeup').style.display = 'flex';
+  setTimeout(() => submitAnswer(true), 2000);
+}
+
+function updateChar() {
+  const len = document.getElementById('answer').value.length;
+  document.getElementById('char-count').textContent = len;
+}
+
+async function submitAnswer(auto = false) {
+  clearInterval(timerInterval);
+  const answer = document.getElementById('answer').value.trim();
+  const timeTaken = Math.round((Date.now() - startTime) / 1000);
+
+  if (!answer && !auto) return;
+
+  // Show scoring overlay
+  document.getElementById('challenge-view').style.display = 'none';
+  document.getElementById('timeup').style.display = 'none';
+  document.getElementById('scoring').style.display = 'flex';
+
+  try {
+    const res = await fetch('/api/score-answer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: sessionId,
+        skill,
+        answer: answer || '(no answer submitted)',
+        time_taken: timeTaken
+      })
+    });
+    const result = await res.json();
+    localStorage.setItem('equai_result', JSON.stringify(result));
+    localStorage.setItem('equai_time', timeTaken);
+    window.location.href = '/result';
+  } catch(e) {
+    document.querySelector('.scoring-text').textContent = '// ERROR — RELOAD PAGE';
+  }
+}
+
+loadChallenge();
+</script>
+</body>
+</html>
